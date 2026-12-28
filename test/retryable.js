@@ -3,6 +3,23 @@ var {expect} = require('chai');
 var assert = require('assert');
 
 describe('retryable', () => {
+    it('retries a callback-only task when invoked without arguments', async () => {
+        let attempts = 0;
+        const task = async.retryable(2, callback => {
+            attempts++;
+            if (attempts === 1) return callback(new Error('retry'));
+            callback(null, 'done');
+        });
+        expect(await task()).to.equal('done');
+        expect(attempts).to.equal(2);
+    });
+
+    it('distinguishes no arguments from an explicit undefined', async () => {
+        const task = async.retryable(async (...args) => args);
+        expect(await task()).to.eql([]);
+        expect(await task(undefined)).to.eql([undefined]);
+    });
+
     it('basics', (done) => {
         var calls = 0;
         var retryableTask = async.retryable(3, (arg, cb) => {
